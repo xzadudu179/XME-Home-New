@@ -1,6 +1,6 @@
 <template>
     <section>
-        <div v-for="(text, index) in texts" :key="index" ref="containerRef"
+        <div translate="no" v-for="(text, index) in texts" :key="index" ref="containerRef"
             :class="`${parallaxClassName} relative overflow-hidden`" :style="parallaxStyle">
             <div ref="scrollerRef"
                 :class="`${scrollerClassName} flex whitespace-nowrap text-center font-sans text-4xl font-bold tracking-[-0.02em] drop-shadow md:text-[5rem] md:leading-[5rem]`"

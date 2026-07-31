@@ -1,5 +1,5 @@
 <template>
-    <h2 ref="containerRef" :class="`my-5 ${containerClassName}`">
+    <h2 translate="no" ref="containerRef" :class="`my-5 ${containerClassName}`">
         <p :class="`leading-relaxed font-semibold ${textClassName}`" style="font-size: clamp(1.6rem, 4vw, 3rem)">
             <span v-for="(word, index) in splitText" :key="index" :class="word.isWhitespace ? '' : 'inline-block word'">
                 {{ word.text }}

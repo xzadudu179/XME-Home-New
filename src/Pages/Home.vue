@@ -60,7 +60,7 @@ onMounted(() => {
     </div>
     <div class="text-dark-50 hide-scrollbar main">
         <div class="w-full h-[100vh] font-electrolize pb-[100px] md:text-2xl" id="first-header">
-            <div class="flex-col flex justify-center content-center items-center h-full select-none">
+            <div translate="no" class="flex-col flex justify-center content-center items-center h-full select-none">
                 <AnimatedContent :distance="100" direction="vertical" :reverse="false" :duration="1.1" ease="power3.out"
                     :initial-opacity="0" :animate-opacity="true" :scale="1.1" :threshold="0.1" :delay="0.5">
                     <p><span class="hoverlight">CREATING</span> <i class="fa-light fa-sparkles hoverlight"></i> <span
@@ -94,7 +94,8 @@ onMounted(() => {
             <div class=" hg:w-[95vw] m-auto mt-[100px] md:mt-[200px] rounded-[4em] card-container">
                 <AnimatedContent :distance="50" direction="vertical" :reverse="false" :duration="1.1" ease="power3.out"
                     :initial-opacity="0" :animate-opacity="true" :scale="1.1" :threshold="0.1" :delay="0.1">
-                    <h1 class="subtitle hg:pr-[min(850px,37vw)]"><span class="hoverlight md:mt-[100px] md:mb-0">-
+                    <h1 translate="no" class="subtitle hg:pr-[min(850px,37vw)]"><span
+                            class="hoverlight md:mt-[100px] md:mb-0">-
                             AB<i class="fa-light fa-planet-ringed text-[0.9em]"></i>UT -</span></h1>
                 </AnimatedContent>
 
@@ -137,7 +138,7 @@ onMounted(() => {
                 </div>
                 <AnimatedContent :distance="50" direction="vertical" :reverse="false" :duration="1.1" ease="power3.out"
                     :initial-opacity="0" :animate-opacity="true" :scale="1.1" :threshold="0.1" :delay="0.1">
-                    <h1 class="subtitle md:mt-[50px] m-auto hoverlight p-0" id="subtitle2">
+                    <h1 translate="no" class="subtitle md:mt-[50px] m-auto hoverlight p-0" id="subtitle2">
                         <span class="hoverlight">-TECH
                             ST<i class="fa-light fa-cubes text-[0.8em] relative bottom-[0.06em]"></i>CK -</span>
                     </h1>
@@ -231,7 +232,7 @@ onMounted(() => {
         <div class="max-w-[1280px] w-full m-auto mt-60 font-orbitron select-none">
             <AnimatedContent :distance="50" direction="vertical" :reverse="false" :duration="1.1" ease="power3.out"
                 :initial-opacity="0" :animate-opacity="true" :scale="1.1" :threshold="0.1" :delay="0.1">
-                <h1 class="subtitle font-electrolize hoverlight">- CONT<i
+                <h1 translate="no" class="subtitle font-electrolize hoverlight">- CONT<i
                         class="fa-light fa-paper-plane text-[0.85em] relative bottom-[0.05em] pr-[0.03em]"></i><span
                         class="pr-2">C</span>T
                     -
@@ -280,7 +281,7 @@ onMounted(() => {
                         <AnimatedContent :distance="30" direction="vertical" :reverse="false" :duration="1.1"
                             ease="power3.out" :initial-opacity="0" :animate-opacity="true" :scale="1.1" :threshold="0.1"
                             :delay="0.3">
-                            <p><a target="_blank" href="https://x.com/xzadudu179"
+                            <p translate="no"><a target="_blank" href="https://x.com/xzadudu179"
                                     class="inline-hovertrans cursor-target"><i
                                         class="fa-brands fa-x-twitter pr-[0.2em]"></i>Twitter</a>
                             </p>

@@ -183,7 +183,7 @@ const type_texts = ['printf("Hello, World.");', 'print("Hello, World.")', 'conso
             <AnimatedContent :distance="20" direction="vertical" :reverse="false" :duration="1.1" ease="power3.out"
                 :initial-opacity="0" :animate-opacity="true" :scale="1.05" :threshold="0" :always-play="true"
                 :delay="0.6">
-                <p
+                <p translate="no"
                     class="font-normal font-firacode text-[min(18px,4.5vw)] md:text-2xl mt-[min(15px,4vw)] mb-5 select-none text-primary-200 text-center md:text-left">
                     <span class="inline-block mr-1">&gt;</span>
                     <TextType :text="type_texts" :typingSpeed="100" :pauseDuration="2000" :showCursor="true"
@@ -267,9 +267,9 @@ const type_texts = ['printf("Hello, World.");', 'print("Hello, World.")', 'conso
                         href="https://music.163.com/#/song?id=2128847493&uct2=U2FsdGVkX19wV9mfkm5EIPy9qgdf2bfS6fOeQrLyDMw="
                         :delay="1000" :always-play="true">
                     </HrefImageCard>
-                    <HrefImageCard name="Showercloud"
-                        image="https://p2.music.126.net/8w0QWOeinDsFdF6Tc2nb4A==/109951171512747475.jpg?param=350y350"
-                        href="https://music.163.com/#/song?id=2729440788&uct2=U2FsdGVkX18KatTXxzSZSgue0vm02rNHltagY0ZYJu4="
+                    <HrefImageCard name="Parallax Calibration"
+                        image="http://p1.music.126.net/srWWHthqsLhJAxFe45mbtQ==/109951173509783457.jpg?param=350y350"
+                        href="https://music.163.com/#/song?id=3401885667&uct2=U2FsdGVkX1+fLA9gNn+zyCgrkXh+4doJvAnEqxffjzc="
                         :delay="1100" :always-play="true">
                     </HrefImageCard>
                     <HrefImageCard name="[For 宇喵天枢] 星芽"
