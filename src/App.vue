@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import DotGrid from "./Templates/Bit/DotGrid.vue";
+import { MorphIcon } from "morphicons/vue";
+import { Menu, X } from "lucide";
 import NavBlock from "./Templates/NavBlock.vue";
 import TargetCursor from "./Templates/Bit/TargetCursor.vue";
 import Loading from "./Templates/Loading.vue";
@@ -52,8 +54,10 @@ const switchClass = (id: string, className: string) => {
     }
 }
 
+const mobileOpen = ref(false);
 const beleft = () => {
     switchClass('mobile-nav', 'left')
+    mobileOpen.value = !mobileOpen.value;
 }
 </script>
 
@@ -84,8 +88,11 @@ const beleft = () => {
     <div
         class="overflow-hidden md:hidden text-dark-100 font-orbitron items-center text-2xl pl-4 pr-5 p-3 fixed bg-dark-900 border-b-2 w-full z-101 flex flex-row  justify-between">
         <p><i class="fa-regular fa-planet-ringed"></i> XME-HOME</p>
-        <p><i class="fa-light fa-bars pr-3 transition-all relative top-[0.1em] active:text-primary-300"
-                @click="beleft"></i>
+        <p><MorphIcon class=" transition-all relative top-[0.1em] active:text-primary-300 min-h-[35px]"
+                @click="beleft" :icon="mobileOpen ? X : Menu" :size="mobileOpen ? 35 : 30" :spring="{
+                    stiffness: 392,
+                    damping: 40
+                }"></MorphIcon>
         </p>
         <!-- <div class="w-[1.3rem] h-[1rem] mr-2" id="menu-mark" @click="beleft">
       <div class="xmark border-b-2 mb-1.5 relative" id="x1"></div>
