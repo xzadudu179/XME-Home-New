@@ -121,7 +121,7 @@ onMounted(() => {
                             <AnimatedContent :distance="50" direction="vertical" :reverse="false" :duration="1.1"
                                 ease="power3.out" :initial-opacity="0" :animate-opacity="true" :scale="1.1"
                                 :threshold="0" :delay="0.3">
-                                <p class="hoverlight">FIELD: <span>PROGRAM</span></p>
+                                <p class="hoverlight">FIELD: <span>COMPOSE</span></p>
                             </AnimatedContent>
                             <AnimatedContent :distance="50" direction="vertical" :reverse="false" :duration="1.1"
                                 ease="power3.out" :initial-opacity="0" :animate-opacity="true" :scale="1.1"
