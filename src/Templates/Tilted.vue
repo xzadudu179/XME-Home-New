@@ -1,67 +1,84 @@
-<template>
-    <div :class="cardClass" class="tilted" ref="cardRef" @mousemove="throttledHandleMouse"
-        @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave" :style="cardStyle">
-        <slot />
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { computed, onUnmounted, reactive, ref } from 'vue';
 import { throttle } from 'lodash';
-import { scale } from 'motion-v';
 
-const props = defineProps<{
-    width: string;
-    height: string;
-    rotateAmplitude: number;
-    cardClass: string;
-    scale: boolean;
-}>()
+interface Props {
+    width?: string;
+    height?: string;
+    rotateAmplitude?: number;
+    cardClass?: string;
+    scale?: boolean;
+}
 
-const cardRef = ref<HTMLElement | null>(null);
+const props = withDefaults(defineProps<Props>(), {
+    width: undefined,
+    height: undefined,
+    rotateAmplitude: 2,
+    cardClass: '',
+    scale: true,
+});
 
-const state = reactive({
+const containerRef = ref<HTMLElement | null>(null);
+
+const tiltState = reactive({
     rotateX: 0,
     rotateY: 0,
     scale: 1,
 });
 
-const rotateAmplitude = props.rotateAmplitude; // 倾斜最大角度
-const throttledHandleMouse = throttle(handleMouse, 32);
+const updateTiltAngles = (event: MouseEvent) => {
+    if (!containerRef.value) return;
 
-const cardStyle = computed(() => ({
-    transform: `perspective(800px) rotateX(${state.rotateX}deg) rotateY(${state.rotateY}deg) scale(${state.scale})`,
-    transition: state.scale === 1 ? 'transform 0.5s ease' : 'transform 0.2s ease',
-    height: props.height,
-    width: props.width
+    const rect = containerRef.value.getBoundingClientRect();
+    const offsetX = event.clientX - rect.left - rect.width / 2;
+    const offsetY = event.clientY - rect.top - rect.height / 2;
+
+    tiltState.rotateX = (-offsetY / (rect.height / 2)) * props.rotateAmplitude;
+    tiltState.rotateY = (offsetX / (rect.width / 2)) * props.rotateAmplitude;
+};
+
+const handleMouseMove = throttle(updateTiltAngles, 32);
+
+const handleMouseEnter = () => {
+    if (props.scale) {
+        tiltState.scale = 1.02;
+    }
+};
+
+const handleMouseLeave = () => {
+    handleMouseMove.cancel();
+    tiltState.rotateX = 0;
+    tiltState.rotateY = 0;
+    tiltState.scale = 1;
+};
+
+onUnmounted(() => {
+    handleMouseMove.cancel();
+});
+
+const containerStyle = computed(() => ({
+    transform: `perspective(800px) rotateX(${tiltState.rotateX}deg) rotateY(${tiltState.rotateY}deg) scale(${tiltState.scale})`,
+    transition: tiltState.scale === 1 ? 'transform 0.5s ease' : 'transform 0.2s ease',
+    ...(props.height ? { height: props.height } : {}),
+    ...(props.width ? { width: props.width } : {}),
 }));
-
-function handleMouse(e: MouseEvent) {
-    if (!cardRef.value) return;
-
-    const rect = cardRef.value.getBoundingClientRect();
-    const offsetX = e.clientX - rect.left - rect.width / 2;
-    const offsetY = e.clientY - rect.top - rect.height / 2;
-
-    state.rotateX = (-offsetY / (rect.height / 2)) * rotateAmplitude;
-    state.rotateY = (offsetX / (rect.width / 2)) * rotateAmplitude;
-}
-
-function handleMouseEnter() {
-    state.scale = 1.02;
-}
-
-function handleMouseLeave() {
-    throttledHandleMouse.cancel();
-    state.rotateX = 0;
-    state.rotateY = 0;
-    state.scale = 1;
-}
 </script>
 
+<template>
+    <div
+        ref="containerRef"
+        :class="['tilted-container', props.cardClass]"
+        :style="containerStyle"
+        @mousemove="handleMouseMove"
+        @mouseenter="handleMouseEnter"
+        @mouseleave="handleMouseLeave"
+    >
+        <slot />
+    </div>
+</template>
+
 <style scoped>
-.card {
+.tilted-container {
     will-change: transform;
-    cursor: pointer;
 }
 </style>

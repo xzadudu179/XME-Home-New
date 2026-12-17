@@ -1,6 +1,7 @@
-import mitt from "mitt";
+import mitt from 'mitt';
 
-// 改名？
-export const eventBus = mitt<{
-  "page-ready": string;
-}>();
+type AppEvents = {
+    'page-ready': string;
+};
+
+export const eventBus = mitt<AppEvents>();

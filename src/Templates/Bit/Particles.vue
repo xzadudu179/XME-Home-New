@@ -44,6 +44,7 @@ let camera: Camera | null = null;
 let particles: Mesh | null = null;
 let program: Program | null = null;
 let animationFrameId: number | null = null;
+let disposeListeners: (() => void) | null = null;
 let lastTime = 0;
 let elapsed = 0;
 
@@ -153,7 +154,7 @@ const initParticles = () => {
     camera.position.set(0, 0, props.cameraDistance);
 
     const resize = () => {
-        if (!container) return;
+        if (!container || !renderer || !camera) return;
 
         const parentWidth = container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth;
         const parentHeight = container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight;
@@ -278,6 +279,8 @@ const initParticles = () => {
 };
 
 const cleanup = () => {
+    disposeListeners?.();
+    disposeListeners = null;
     if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
@@ -297,7 +300,7 @@ const cleanup = () => {
 };
 
 onMounted(() => {
-    initParticles();
+    disposeListeners = initParticles() ?? null;
 });
 
 onUnmounted(() => {
@@ -308,7 +311,7 @@ watch(
     () => [props.particleCount, props.particleColors],
     () => {
         cleanup();
-        initParticles();
+        disposeListeners = initParticles() ?? null;
     },
     { deep: true }
 );

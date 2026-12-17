@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue';
 
 interface Props {
     src: string;
@@ -8,27 +8,34 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-
 const isLoaded = ref(false);
 
-function handleLoad() {
-    // console.log("图片已加载成功")
+const markAsLoaded = () => {
     isLoaded.value = true;
-}
+};
 </script>
 
 <template>
-    <div class="image-container">
-        <img src="../assets/img/img-loading.webp" :class="props.imgClass" v-if="!isLoaded" draggable="false" />
-        <img v-show="isLoaded" :src="props.src" :alt="props.alt" :class="props.imgClass" @load="handleLoad"
-            draggable="false" />
+    <div class="loading-image-wrapper">
+        <img
+            v-if="!isLoaded"
+            src="../assets/img/img-loading.webp"
+            :class="props.imgClass"
+            draggable="false"
+        />
+        <img
+            v-show="isLoaded"
+            :src="props.src"
+            :alt="props.alt"
+            :class="props.imgClass"
+            draggable="false"
+            @load="markAsLoaded"
+        />
     </div>
 </template>
 
 <style scoped>
-.image-container {
+.loading-image-wrapper {
     position: relative;
 }
-
-.skeleton {}
 </style>

@@ -1,414 +1,285 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue';
+import { useRouter, type NavigationGuardNext, type RouteLocationNormalizedGeneric } from 'vue-router';
+import { gsap } from 'gsap';
+import { eventBus } from '@/router/eventbus';
+import { isSafariBrowser } from '@/utils/browser';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const STROKE_BASE_COLOR = '#3D78F2';
+const STROKE_HIGHLIGHT_COLOR = '#78B9FF';
+const WIDE_ASPECT_THRESHOLD = 2;
+
+const svgContainerRef = ref<SVGSVGElement | null>(null);
+const hexagonTemplateRef = ref<SVGPolygonElement | null>(null);
+
+const isSafari = isSafariBrowser();
+const router = useRouter();
+
+const pulseTimeline = gsap.timeline({ yoyo: true, repeat: -1 });
+let hexagonBlocks: SVGUseElement[] = [];
+let hasBuiltGrid = false;
+let lastViewportWidth = window.innerWidth;
+let lastViewportHeight = window.innerHeight;
+let currentHexRatio = 1;
+
+let targetPath = '';
+let isAnimatingIn = false;
+let isOverlayVisible = false;
+let isAnimatingOut = false;
+
+const calculateHexRatio = (): number => {
+    const aspectRatio = window.innerWidth / window.innerHeight;
+    return aspectRatio > WIDE_ASPECT_THRESHOLD ? 1.1 : 1.5;
+};
+
+const buildHexagonPoints = (ratio: number): string =>
+    `0,${-50 * ratio} ${43.3 * ratio},${-25 * ratio} ${43.3 * ratio},${25 * ratio} 0,${50 * ratio} ${-43.3 * ratio},${25 * ratio} ${-43.3 * ratio},${-25 * ratio}`;
+
+const calculateGridDimensions = (ratio: number) => {
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const scale = Math.max(screenWidth, screenHeight) / 1000;
+    const hexWidth = 86.6 * ratio * scale;
+    const hexHeight = 100 * ratio * scale;
+
+    return {
+        columns: Math.ceil(screenWidth / hexWidth) + 1,
+        rows: Math.ceil(screenHeight / (hexHeight * 0.75)) + 1,
+    };
+};
+
+const ensureHexagonGrid = () => {
+    const container = svgContainerRef.value;
+    const polygon = hexagonTemplateRef.value;
+    if (!container || !polygon) return;
+
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    if (hasBuiltGrid && lastViewportWidth === screenWidth && lastViewportHeight === screenHeight) {
+        return;
+    }
+
+    lastViewportWidth = screenWidth;
+    lastViewportHeight = screenHeight;
+
+    while (container.lastChild && container.lastChild.nodeName !== 'defs') {
+        container.removeChild(container.lastChild);
+    }
+
+    hexagonBlocks = [];
+    currentHexRatio = calculateHexRatio();
+    polygon.setAttribute('points', buildHexagonPoints(currentHexRatio));
+
+    const { columns, rows } = calculateGridDimensions(currentHexRatio);
+    for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
+        const rowGroup = document.createElementNS(SVG_NS, 'g');
+        const rowHorizontalOffset = rowIndex % 2 === 0 ? 43.3 * currentHexRatio : 0;
+
+        for (let colIndex = 0; colIndex < columns; colIndex++) {
+            const tile = document.createElementNS(SVG_NS, 'use');
+            tile.setAttribute('class', 'loading_block');
+            tile.setAttribute('href', '#loading_hexagon');
+            tile.setAttribute('x', `${86.5 * currentHexRatio * colIndex + rowHorizontalOffset}`);
+            tile.setAttribute('y', `${74.5 * currentHexRatio * rowIndex}`);
+            tile.setAttribute('transform-origin', '50 50');
+            rowGroup.appendChild(tile);
+            hexagonBlocks.push(tile);
+        }
+        container.appendChild(rowGroup);
+    }
+
+    hasBuiltGrid = true;
+};
+
+const ensureDefaultStrokeColor = () => {
+    hexagonBlocks.forEach((block) => {
+        const currentStroke = gsap.getProperty(block, 'stroke') as string;
+        if (!currentStroke || currentStroke === 'none' || currentStroke === 'transparent') {
+            gsap.set(block, { stroke: STROKE_BASE_COLOR });
+        }
+    });
+};
+
+const showTransition = (
+    to: RouteLocationNormalizedGeneric,
+    next: NavigationGuardNext,
+    instant = true,
+) => {
+    ensureHexagonGrid();
+    targetPath = to.fullPath;
+
+    let shouldInterrupt = false;
+    if (isOverlayVisible) {
+        shouldInterrupt = true;
+        next();
+        return;
+    }
+    if (isAnimatingIn) {
+        return;
+    }
+
+    pulseTimeline.clear();
+    const enterTimeline = gsap.timeline();
+
+    if (!isAnimatingIn && !isAnimatingOut) {
+        enterTimeline.set(hexagonBlocks, {
+            'stroke-dashoffset': () => Math.random() * 600 * currentHexRatio - 300 * currentHexRatio,
+            stroke: STROKE_BASE_COLOR,
+            scale: isSafari ? 1 : 0,
+            autoAlpha: 0,
+        });
+    }
+
+    isAnimatingIn = true;
+    const enterTween = enterTimeline.to(hexagonBlocks, {
+        'stroke-dashoffset': 0,
+        'stroke-opacity': 1,
+        scale: 1,
+        duration: instant ? 0 : 0.4,
+        autoAlpha: 1,
+        ease: 'power2.out',
+        stagger: {
+            from: 'start',
+            each: instant ? 0.000001 : 0.003,
+        },
+        onStart: () => {
+            svgContainerRef.value?.classList.remove('hidden');
+            shouldInterrupt = false;
+        },
+        onUpdate: () => {
+            if (shouldInterrupt) {
+                enterTween.kill();
+            }
+        },
+        onComplete: () => {
+            isAnimatingIn = false;
+            next();
+            isOverlayVisible = true;
+        },
+    });
+
+    ensureDefaultStrokeColor();
+    pulseTimeline.to(hexagonBlocks, {
+        stroke: STROKE_HIGHLIGHT_COLOR,
+        ease: 'power2.in',
+        duration: 0.6,
+        stagger: {
+            from: 'random',
+            each: 0.01,
+        },
+    });
+};
+
+const hideTransition = () => {
+    if (!isOverlayVisible || isAnimatingOut) {
+        return;
+    }
+
+    const exitTimeline = gsap.timeline();
+    if (!isAnimatingOut && !isAnimatingIn) {
+        exitTimeline.set(hexagonBlocks, {
+            'stroke-dasharray': 300 * currentHexRatio,
+            'stroke-opacity': 1,
+            scale: 1,
+            autoAlpha: 1,
+        });
+    }
+
+    isAnimatingOut = true;
+    const exitTween = exitTimeline.to(hexagonBlocks, {
+        duration: 0.6,
+        ...(isSafari ? { autoAlpha: 0 } : { scale: 0 }),
+        ease: 'power2.in',
+        stagger: {
+            from: 'random',
+            each: 0.004,
+        },
+        onStart: () => {
+            isOverlayVisible = false;
+        },
+        onUpdate: () => {
+            if (isAnimatingIn) {
+                isAnimatingOut = false;
+                exitTween.kill();
+            }
+        },
+        onComplete: () => {
+            isAnimatingOut = false;
+            svgContainerRef.value?.classList.add('hidden');
+        },
+    });
+
+    pulseTimeline.clear();
+};
+
+const handlePageReady = (path: string) => {
+    if (path === targetPath && targetPath !== '') {
+        hideTransition();
+    }
+};
+
+eventBus.on('page-ready', handlePageReady);
+
+let unregisterBeforeEach: (() => void) | null = null;
+
+onMounted(() => {
+    ensureHexagonGrid();
+
+    let isInitialLoad = true;
+    unregisterBeforeEach = router.beforeEach((to, from, next) => {
+        if (to.path === '/' && from.path === '/' && to.hash === '') {
+            showTransition(to, next, isInitialLoad);
+            isInitialLoad = false;
+            return;
+        }
+        if (to.path === from.path) {
+            next();
+            return;
+        }
+        showTransition(to, next, isInitialLoad);
+        isInitialLoad = false;
+    });
+});
+
+onUnmounted(() => {
+    eventBus.off('page-ready', handlePageReady);
+    unregisterBeforeEach?.();
+    pulseTimeline.kill();
+});
+
+defineExpose({
+    create: showTransition,
+    hide: hideTransition,
+});
+</script>
+
 <template>
-    <svg id="loading-container" class="loading z-[10000000] fixed overflow-hidden pointer-events-none"
-        viewBox="0 0 1000 1000">
+    <svg
+        ref="svgContainerRef"
+        id="loading-container"
+        class="loading-overlay z-[10000000] fixed overflow-hidden pointer-events-none"
+        viewBox="0 0 1000 1000"
+    >
         <defs>
-            <polygon id="loading_hexagon" class="pointer-events-auto"
-                points="0.0, -75.0 64.95,-37.5 64.95,37.5 0.0,75.0 -64.95,37.5 -64.95,-37.5" fill="#131522"
-                stroke="#3D78F2" />
+            <polygon
+                ref="hexagonTemplateRef"
+                id="loading_hexagon"
+                class="pointer-events-auto"
+                points="0.0, -75.0 64.95,-37.5 64.95,37.5 0.0,75.0 -64.95,37.5 -64.95,-37.5"
+                fill="#131522"
+                stroke="#3D78F2"
+            />
         </defs>
     </svg>
 </template>
 
-<script setup lang="ts">
-import { gsap } from 'gsap';
-import { onMounted, ref } from 'vue';
-import { useRouter, type RouteLocationNormalizedGeneric } from 'vue-router'
-// import { useRoute } from 'vue-router';
-import { eventBus } from '@/router/eventbus';
-let targetPath = ""
-
-const check_loading = () => {
-    eventBus.on("page-ready", (path) => {
-        if (path === targetPath && targetPath !== "") {
-            hide();
-        }
-    });
-}
-
-check_loading()
-
-const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-
-const getHexagonPoints = () => {
-    const ratio = getHexratio()
-    return `
-    0,${-50 * ratio} ${43.3 * ratio},${-25 * ratio} ${43.3 * ratio},${25 * ratio} 0,${50 * ratio} ${-43.3 * ratio}, ${25 * ratio} ${-43.3 * ratio},${-25 * ratio}`;
-}
-
-const getRowLine = () => {
-    const ratio = getHexratio()
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-
-    const scale = Math.max(screenWidth, screenHeight) / 1000;
-    const hexWidth = 86.6 * ratio * scale;
-    const hexHeight = 100 * ratio * scale;
-    // console.log(hexHeight, hexWidth);
-
-    const row = Math.ceil(screenWidth / hexWidth) + 1;
-    const line = Math.ceil(screenHeight / (hexHeight * 0.75)) + 1;
-    // console.log("heightRatio", heightRatio)
-    // console.log("row, line", row, line)
-    return {
-        "row": row,
-        "line": line
-    }
-}
-
-let lastScreenWidth = window.innerWidth
-let lastScreenHeight = window.innerHeight
-
-const getHexratio = () => {
-    let hexratio = 1.5;
-    const wideRatio = 2;
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    const widthRatio = screenWidth / screenHeight;
-    if (widthRatio > wideRatio) {
-        hexratio = 1.1;
-    }
-    return hexratio
-}
-
-
-
-
-let isAnimatingIn = false
-let isInner = false
-let isAnimatingOut = false
-
-let currentNext: CallableFunction | null = null
-
-const create = (to: RouteLocationNormalizedGeneric, next: CallableFunction, fastshow: boolean) => {
-    // console.log("开始切换页面")
-    loading.show(to, next, fastshow)
-}
-const hide = () => {
-    // console.log("hiding")
-    loading.hidden()
-}
-
-interface loading {
-    row: number;
-    line: number;
-    isBlockCreated: boolean;
-    container: Element | null;
-    blocks: Array<SVGUseElement>;
-    loop_color: GSAPTimeline;
-    hexratio: number;
-    init: CallableFunction;
-    create_blocks: CallableFunction;
-    show: CallableFunction;
-    hidden: CallableFunction;
-}
-onMounted(() => {
-    loading.init()
-})
-
-const loading: loading = {
-    row: 10,
-    line: 10,
-    container: null,
-    blocks: [],
-    isBlockCreated: false,
-    loop_color: gsap.timeline({ yoyo: true, repeat: -1 }),
-    hexratio: 1,
-    init() {
-        this.container = document.querySelector('.loading');
-        this.blocks = [];
-        // this.create_blocks();
-        this.create_blocks();
-        // setTimeout(() => {
-        //     this.hidden();
-        // }, 1000)
-    },
-    create_blocks() {
-        const screenWidth = window.innerWidth;
-        const screenHeight = window.innerHeight
-        if (lastScreenWidth === screenWidth && lastScreenHeight === screenHeight && this.isBlockCreated) {
-            // console.log("不创建")
-            return
-        }
-        // console.log("创建")
-        lastScreenWidth = screenWidth
-        lastScreenHeight = screenHeight
-        while (this.container!.lastChild && this.container!.lastChild.nodeName !== "defs") {
-            this.container!.removeChild(this.container!.lastChild);
-        }
-        this.blocks = [];
-        const polygon = document.getElementById('loading_hexagon');
-
-        polygon!.setAttribute('points', getHexagonPoints());
-        const rl = getRowLine();
-        this.hexratio = getHexratio()
-        const hexratio = this.hexratio
-        this.row = rl["row"];
-        this.line = rl["line"]
-        for (let l = 0; l < this.line; l++) {
-            let g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-            for (let r = 0; r < this.row; r++) {
-                let use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-                use.setAttribute("class", "loading_block");
-                use.setAttribute("href", "#loading_hexagon");
-                use.setAttribute("x", `${l % 2 ? 86.5 * hexratio * r : 86.5 * hexratio * r + 43.3 * hexratio}`);
-                use.setAttribute("y", `${74.5 * hexratio * l}`);
-                use.setAttribute("transform-origin", "50 50")
-                // gsap.set(this.blocks, { transformOrigin: "50% 50%" })
-                g.appendChild(use);
-                this.blocks.push(use);
-            }
-            this.container!.appendChild(g);
-        }
-        this.isBlockCreated = true
-    },
-    show(to: RouteLocationNormalizedGeneric, next: CallableFunction, fastshow = true) {
-        // loop_color.restart()
-        this.create_blocks()
-        currentNext = next
-        targetPath = to.fullPath
-        let starting = false
-        if (isInner) {
-            starting = true
-            // console.log("isinner")
-            // console.log("因为状态不符，不播放 in 动画")
-            currentNext!();
-            // console.log("INNER切换页面...")
-            // this.$parent.check_loading();
-            // targetPath = to.fullPath
-            // check();
-            return
-        }
-        if (isAnimatingIn) {
-            // targetPath = to.fullPath
-            // console.log("不播放 in 动画")
-            return
-        }
-        this.loop_color.clear();
-        const hexratio = this.hexratio
-        const animate = gsap.timeline()
-        // console.log("inner in out", isAnimatingIn, isAnimatingOut)
-        if (!isAnimatingIn && !isAnimatingOut) {
-            if (isSafari) {
-                animate.set(this.blocks, {
-                    "stroke-dashoffset": () => { return Math.random() * 600 * hexratio - 300 * hexratio },
-                    "stroke": "#3D78F2",
-                    scale: 1,
-                    autoAlpha: 0,
-                })
-            }
-            else {
-                animate.set(this.blocks, {
-                    "stroke-dashoffset": () => { return Math.random() * 600 * hexratio - 300 * hexratio },
-                    "stroke": "#3D78F2",
-                    scale: 0,
-                    autoAlpha: 0,
-                })
-            }
-        }
-        // console.log("播放 in 动画")
-        isAnimatingIn = true
-        if (fastshow) {
-            const tween = animate
-                .to(this.blocks, {
-                    "stroke-dashoffset": 0,
-                    "stroke-opacity": 1,
-                    scale: 1,
-                    duration: 0,
-                    autoAlpha: 1,
-                    ease: "power2.out",
-                    stagger: {
-                        from: "start",
-                        each: 0.000001
-                    },
-                    onComplete: () => {
-                        isAnimatingIn = false;
-                        // console.log("IN 播放完成")
-                        currentNext!();
-                        isInner = true
-                        // console.log("切换页面...")
-                        // this.$parent.check_loading();
-                        // targetPath = to.fullPath
-                        // check();
-                    }, onStart: () => {
-                        this.container?.classList.remove("hidden")
-                        starting = false;
-                    }, onUpdate: () => {
-                        if (starting) {
-                            // console.log("kill in")
-                            tween.kill();
-                        }
-                    }
-                })
-        } else {
-            const tween = animate
-                .to(this.blocks, {
-                    "stroke-dashoffset": 0,
-                    "stroke-opacity": 1,
-                    scale: 1,
-                    duration: 0.4,
-                    autoAlpha: 1,
-                    ease: "power2.out",
-                    stagger: {
-                        from: "start",
-                        each: 0.003
-                    },
-                    onComplete: () => {
-                        isAnimatingIn = false;
-                        // console.log("IN 播放完成")
-                        currentNext!();
-                        isInner = true
-                        // console.log("切换页面...")
-                        // this.$parent.check_loading();
-                        // targetPath = to.fullPath
-                        // check();
-                    }, onStart: () => {
-                        this.container?.classList.remove("hidden")
-                        starting = false;
-                    }, onUpdate: () => {
-                        if (starting) {
-                            // console.log("kill in")
-                            tween.kill();
-                        }
-                    }
-                })
-        }
-
-        this.blocks.forEach((block: Element) => {
-            const currentStroke = gsap.getProperty(block, "stroke") as string;
-
-            // 如果 currentStroke 为空或 transparent 才设置
-            if (!currentStroke || currentStroke === "none" || currentStroke === "transparent") {
-                gsap.set(block, { stroke: "#3D78F2" });
-            }
-        });
-        this.loop_color.to(
-            this.blocks, {
-            "stroke": "#78B9FF",
-            ease: "power2.in",
-            duration: 0.6,
-            stagger: {
-                from: "random",
-                each: 0.01
-            },
-        }
-        );
-
-    },
-    hidden() {
-        const hexratio = this.hexratio
-        const animate = gsap.timeline()
-        // console.log("outer in out", isAnimatingIn, isAnimatingOut)
-        if (!isInner) {
-            // console.log("因为状态不符，不播放 out 动画")
-            return
-        }
-        if (isAnimatingOut) {
-            // console.log("不播放 out 动画")
-            return
-        }
-        if (!isAnimatingOut && !isAnimatingIn) {
-            animate.set(this.blocks, {
-                "stroke-dasharray": 300 * hexratio,
-                "stroke-opacity": 1,
-                scale: 1,
-                autoAlpha: 1,
-            })
-        }
-
-        // console.log("播放 out 动画")
-        isAnimatingOut = true
-        if (isSafari) {
-            const tween = animate.to(this.blocks, {
-                duration: 0.6,
-                // scale: 0,
-                autoAlpha: 0,
-                ease: "power2.in",
-                stagger: {
-                    from: "random",
-                    each: 0.004
-                }, onComplete: () => {
-                    isAnimatingOut = false;
-                    // console.log("OUT 播放完成")
-                    this.container?.classList.add("hidden")
-                }, onStart: () => {
-                    isInner = false;
-                }, onUpdate: () => {
-                    if (isAnimatingIn) {
-                        // console.log("out kill")
-                        isAnimatingOut = false;
-                        tween.kill();
-                    }
-                }
-            });
-        } else {
-            const tween = animate.to(this.blocks, {
-                duration: 0.6,
-                scale: 0,
-                ease: "power2.in",
-                stagger: {
-                    from: "random",
-                    each: 0.004
-                }, onComplete: () => {
-                    isAnimatingOut = false;
-                    // console.log("OUT 播放完成")
-                    this.container?.classList.add("hidden")
-                }, onStart: () => {
-                    isInner = false;
-                }, onUpdate: () => {
-                    if (isAnimatingIn) {
-                        // console.log("kill out")
-                        isAnimatingOut = false;
-                        tween.kill();
-                    }
-                }
-            });
-        }
-        this.loop_color.clear();
-    }
-}
-
-// const loading = ref<InstanceType<typeof Loading> | null>(null);
-
-onMounted(() => {
-    let firstLoad = true;
-    const router = useRouter()
-    router.beforeEach((to, from, next) => {
-        // 路径不变则不加载
-        // console.log(to.path, from.path, to.hash, from.hash)
-        console.log(firstLoad)
-        if (to.path === '/' && from.path === '/' && to.hash === '') {
-            // create(to, next);
-            // isInner = true;
-            create(to, next, firstLoad);
-            firstLoad = false
-            return;
-        }
-        if (to.path === from.path) {
-            next(); // 直接放行
-            return;
-        }
-        // document.querySelector("#loading-container")?.classList.remove("hidden");
-        create(to, next, firstLoad);
-        firstLoad = false
-    });
-});
-
-
-defineExpose({
-    create: create,
-    hide: hide,
-})
-
-</script>
-
 <style scoped>
-.loading {
+.loading-overlay {
     width: 100%;
     height: auto;
-}
 
-@media (orientation: portrait) {
-    .loading {
+    @media (orientation: portrait) {
         height: 100%;
         width: auto;
     }

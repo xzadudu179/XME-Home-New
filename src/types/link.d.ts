@@ -1,16 +1,20 @@
-declare module "*.yaml" {
+declare module '*.yaml' {
+    interface FriendLink {
+        name: string;
+        link: string;
+        description: string;
+        avatar: string;
+        thumbnail?: string;
+        custom_position?: string;
+    }
+
+    interface FriendLinkGroup {
+        has_thumbnail: boolean;
+        list: FriendLink[];
+    }
+
     const content: {
-        links: {
-            has_thumbnail: boolean;
-            list: {
-                name: string;
-                link: string;
-                description: string;
-                avatar: string;
-                thumbnail?: string;
-                custom_position?: string;
-            }[];
-        }[];
+        links: FriendLinkGroup[];
     };
     export default content;
 }
