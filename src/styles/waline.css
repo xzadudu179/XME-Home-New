@@ -276,7 +276,7 @@
 }
 
 .waline .wl-info .wl-text-number {
-    font-size: max(0.9em, 2vw) !important;
+    font-size: clamp(0.9em, 2vw, 1em) !important;
     white-space: nowrap;
     flex-shrink: 0;
     display: inline-flex;
