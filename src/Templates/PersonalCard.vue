@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import avatarHoverImageUrl from '@/assets/img/avatar2.png';
 import type { StudyingSkillItem } from '@/types/site';
 import InfoItem from './InfoItem.vue';
 import IconNav from './IconNav.vue';
 import Tilted from './Tilted.vue';
+import { isInChristmas } from '@/utils/datetool.ts'
 
 const router = useRouter();
 
@@ -27,9 +27,34 @@ const goToAboutPage = () => {
     router.push('about');
 };
 
+const avatar = computed(() => {
+    const urlPrefix = "https://image.179.life/images/179/";
+    let suffix = '';
+    if (isInChristmas()) {
+        suffix = "_christmas";
+        console.log("ischristmas");
+    }
+    // console.log("url");
+    const avatar = {
+        avatar: `${urlPrefix}avatar${suffix}.webp`,
+        avatarWithGlasses: `${urlPrefix}avatarwithglasses${suffix}.webp`,
+        mobileAvatar: `${urlPrefix}mobileavatar${suffix}.webp`,
+    }
+    return avatar
+})
+
+const avatarWithUrl = computed(() => {
+    const newObject: Record<string, string> = {};
+    for (const [k, v] of Object.entries(avatar.value)) {
+        newObject[k] = `url(${v})`
+    };
+    return newObject;
+})
+
 onMounted(() => {
     const preloadedAvatar = new Image();
-    preloadedAvatar.src = avatarHoverImageUrl;
+    preloadedAvatar.src = avatar.value.avatarWithGlasses;
+    preloadedAvatar.decode().catch(() => { })
 });
 </script>
 
@@ -47,21 +72,13 @@ onMounted(() => {
                     <p v-for="line in BIO_LINES" :key="line" class="hoverlight">{{ line }}</p>
                 </InfoItem>
                 <InfoItem>
-                    <template #title>STUDING:</template>
+                    <template #title>STUDYING:</template>
                     <div class="skill-list">
-                        <IconNav
-                            v-for="skill in STUDYING_SKILLS"
-                            :key="skill.name"
-                            class="skill-item"
-                            :name="skill.name"
-                            :icon-class="skill.iconClass"
-                        />
+                        <IconNav v-for="skill in STUDYING_SKILLS" :key="skill.name" class="skill-item"
+                            :name="skill.name" :icon-class="skill.iconClass" />
                     </div>
                 </InfoItem>
-                <a
-                    class="learn-more-link hovertrans cursor-target no-cursor text-primary-200"
-                    @click="goToAboutPage"
-                >
+                <a class="learn-more-link hovertrans cursor-target no-cursor text-primary-200" @click="goToAboutPage">
                     <IconNav name="Learn more" icon-class="fa-regular fa-star" />
                 </a>
             </div>
@@ -115,11 +132,9 @@ a {
     height: 100%;
     padding: 5px;
     border-radius: 30px;
-    background: conic-gradient(
-        rgba(215, 113, 255, 0.528),
-        rgba(61, 132, 255, 0.528) 50%,
-        rgba(215, 113, 255, 0.528)
-    );
+    background: conic-gradient(rgba(215, 113, 255, 0.528),
+            rgba(61, 132, 255, 0.528) 50%,
+            rgba(215, 113, 255, 0.528));
     --mask-bg: linear-gradient(#999999, #179179);
     --mask-clip: content-box, padding-box;
     mask-image: var(--mask-bg), var(--mask-bg);
@@ -135,7 +150,8 @@ a {
 .card-avatar {
     margin: 20px 0;
     width: 40%;
-    background: url("../assets/img/avatar.png") no-repeat;
+    /* background: url("../assets/img/avatar.png") no-repeat; */
+    background-image: v-bind(avatarWithUrl.avatar);
     background-size: cover;
     background-position-x: -37px;
     transition: 0.5s cubic-bezier(0.215, 0.610, 0.355, 1);
@@ -143,7 +159,8 @@ a {
 
 .card-avatar:hover {
     filter: drop-shadow(0 0 15px #acbfff80);
-    background-image: url("../assets/img/avatar2.png");
+    /* background-image: url("../assets/img/avatar2.png"); */
+    background-image: v-bind(avatarWithUrl.avatarWithGlasses);
     transform: scale(1.02);
 }
 
@@ -230,7 +247,8 @@ a {
 
     .card-avatar,
     .card-avatar:hover {
-        background-image: url("https://image.179.life/images/179.png");
+        background-image: v-bind(avatarWithUrl.mobileAvatar);
+        background-repeat: no-repeat;
     }
 
     .card-avatar {
@@ -263,6 +281,7 @@ a {
 }
 
 @media (min-width: 601px) and (max-width: 850px) and (min-height: 501px) and (max-height: 550px) {
+
     .card-avatar,
     .card-avatar:hover {
         background: none;
@@ -292,7 +311,7 @@ a {
     }
 
     .card-avatar {
-        background-image: url("../assets/img/avatar.png");
+        background-image: v-bind(avatarWithUrl.avatar);
         max-width: 200px;
         height: 250px;
         padding: 20px;
@@ -302,7 +321,7 @@ a {
     }
 
     .card-avatar:hover {
-        background-image: url("../assets/img/avatar2.png");
+        background-image: v-bind(avatarWithUrl.avatarWithGlasses);
     }
 
     .card-details {
@@ -361,7 +380,8 @@ a {
 
     .card-avatar,
     .card-avatar:hover {
-        background-image: url("https://image.179.life/images/179.png");
+        background-image: v-bind(avatarWithUrl.mobileAvatar);
+        background-repeat: no-repeat;
     }
 
     .card-avatar {
