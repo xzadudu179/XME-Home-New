@@ -121,7 +121,7 @@ const scrollToAboutSection = () => {
 
                     <FadeContent class="showcase-media font-orbitron" :blur="true" :duration="1000" :delay="200"
                         :threshold="0.1" easing="ease-out">
-                        <div
+                        <div data-snow-surface data-snow-depth="10"
                             class="physics-skill-box max-w-[800px] w-[90vw] lg:w-[50vw] h-[400px] border-2 rounded-3xl hover:scale-[1.01]">
                             <FallingText :text="HOME_TECH_STACK_TEXT" :highlight-words="HOME_HIGHLIGHTED_TECH"
                                 trigger="scroll" :gravity="0.4" font-size="1.8rem" :mouse-constraint-stiffness="1" />

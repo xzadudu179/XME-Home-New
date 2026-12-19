@@ -51,6 +51,8 @@ const openProjectLink = () => {
             inner-class-name="project-magnet-inner"
         >
             <SpotlightCard
+                data-snow-surface
+                data-snow-depth="10"
                 class-name="project-card h-auto min-h-[8.5em] md:h-[30vw] lg:h-auto w-[90vw] lg:w-[85vw] hg:w-[75vw] flex-col md:flex-row md:justify-between color-on-hover bg-dark-850 md:max-h-[630px] text-[70%]"
                 spotlight-color="#3D78F232"
             >

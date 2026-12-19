@@ -60,6 +60,8 @@ console.log('Welcome :)');
                     >
                         <ElectricBorder
                             v-if="!isSafari"
+                            data-snow-surface
+                            data-snow-depth="14"
                             color="#4CD0F1"
                             :speed="1"
                             :chaos="0.3"

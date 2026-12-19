@@ -8,6 +8,9 @@ import TargetCursor from './Templates/Bit/TargetCursor.vue';
 import Loading from './Templates/Loading.vue';
 import NavBlock from './Templates/NavBlock.vue';
 import MobileNavBlock from './Templates/MobileNavBlock.vue';
+import Snowfall from './Templates/Snowfall.vue';
+import SnowNotice from './Templates/SnowNotice.vue';
+import SnowToggle from './Templates/SnowToggle.vue';
 import { SITE_NAV_ITEMS } from './data/navigation';
 import { LENIS_INJECTION_KEY } from './composables/usePageLifecycle';
 import { logAstralCatBanner } from './utils/branding';
@@ -32,6 +35,8 @@ const closeMobileNav = () => {
     <div class="scanlines" />
     <Loading />
     <VueLenis root />
+    <Snowfall />
+    <!-- <SnowNotice v-if="!isMobileNavOpen" /> -->
 
     <div class="custom-cursor">
         <TargetCursor :spin-duration="2" :hide-default-cursor="false" />
@@ -55,7 +60,7 @@ const closeMobileNav = () => {
     </div>
 
     <header
-        class="desktop-nav-bar w-[100vw] top-0 text-dark-100 hidden md:block fixed z-[1000] border-dark-500 pointer-events-none"
+        class="desktop-nav-bar w-[100vw] top-0 text-dark-100 hidden md:block fixed z-[1000] border-dark-500"
     >
         <NavBlock :nav-items="SITE_NAV_ITEMS" />
     </header>
@@ -80,6 +85,9 @@ const closeMobileNav = () => {
         :class="isMobileNavOpen ? 'left-0' : 'left-[100vw]'"
     >
         <MobileNavBlock :nav-items="SITE_NAV_ITEMS" @navigate="closeMobileNav" />
+        <SnowToggle
+            class="absolute bottom-14 left-1/2 -translate-x-1/2 text-dark-200 font-orbitron tracking-[0.08em]"
+        />
         <p
             class="text-dark-300 font-orbitron absolute bottom-0 w-full p-5 pb-3 text-center pointer-events-none tracking-[0.08em]"
         >

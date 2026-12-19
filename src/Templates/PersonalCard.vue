@@ -60,7 +60,7 @@ onMounted(() => {
 
 <template>
     <Tilted :rotate-amplitude="2" card-class="personal-card-tilt" :scale="true">
-        <div class="personal-card">
+        <div class="personal-card" data-snow-surface data-snow-depth="10">
             <div class="card-avatar" />
             <div class="card-details">
                 <InfoItem>

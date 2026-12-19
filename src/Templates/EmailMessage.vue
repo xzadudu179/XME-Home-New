@@ -93,6 +93,8 @@ const sendEmail = async () => {
         :delay="0.2"
     >
         <form
+            data-snow-surface
+            data-snow-depth="10"
             @submit.prevent="sendEmail"
             class="contact-form translucent p-5 md:px-10 border-y-4 md:border-y-0 border-y-dark-700 md:border-x-4 rounded-3xl border-dark-500 md:text-xl text-[0.8rem]"
         >

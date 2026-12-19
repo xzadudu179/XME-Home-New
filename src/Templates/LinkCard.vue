@@ -52,6 +52,8 @@ const props = withDefaults(defineProps<Props>(), {
             inner-class-name="custom-inner"
         >
             <SpotlightCard
+                data-snow-surface
+                data-snow-depth="8"
                 class-name="link-card color-on-hover rounded-[2vw] md:rounded-[1vw] lg:rounded-[15px] overflow-hidden border-2 md:border-[0.4vw] lg:border-4 border-dark-600 hover:border-dark-500"
                 spotlight-color="#3D78F232"
             >
