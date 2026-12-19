@@ -34,7 +34,7 @@ export const HOME_PROJECTS: ProjectItem[] = [
         imageSrc: 'https://image.179.life/images/deon-avatar-big.webp',
         descs: [
             'One of my QQ bot services, mainly offering entertainment features.',
-            'Built with Python and Go (API Server).',
+            'Built with Python > Nonebot1.',
         ],
         date: '2024.10.11',
     },

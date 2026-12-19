@@ -32,7 +32,7 @@ const avatar = computed(() => {
     let suffix = '';
     if (isInChristmas()) {
         suffix = "_christmas";
-        console.log("ischristmas");
+        // console.log("ischristmas");
     }
     // console.log("url");
     const avatar = {
