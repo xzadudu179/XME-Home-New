@@ -14,11 +14,18 @@ const {
 
 const FULL_CIRCLE = Math.PI * 2;
 const SETTLE_RANGE_BUCKETS = spreadBuckets + 4;
+const MIN_FILL_DEPTH = 0.15;
+const MIN_RIM_DEPTH = 0.8;
 
 export interface SnowPileShape {
     layoutWidth: number;
     cornerRadius: number;
     maxDepth: number;
+}
+
+interface BucketRange {
+    start: number;
+    end: number;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -148,57 +155,133 @@ export class SnowPile {
         }
     }
 
-    private traceCrestPath(context: CanvasRenderingContext2D, rect: DOMRect, step: number) {
+    private collectRangesAboveDepth(threshold: number): BucketRange[] {
+        const ranges: BucketRange[] = [];
+        let rangeStart = -1;
+
+        for (let index = 0; index < this.bucketCount; index++) {
+            if (this.depths[index] > threshold) {
+                if (rangeStart === -1) {
+                    rangeStart = index;
+                }
+            } else if (rangeStart !== -1) {
+                ranges.push({ start: rangeStart, end: index - 1 });
+                rangeStart = -1;
+            }
+        }
+
+        if (rangeStart !== -1) {
+            ranges.push({ start: rangeStart, end: this.bucketCount - 1 });
+        }
+
+        return ranges;
+    }
+
+    private traceMoundShape(
+        context: CanvasRenderingContext2D,
+        rect: DOMRect,
+        step: number,
+        { start, end }: BucketRange,
+    ) {
         const lastIndex = this.bucketCount - 1;
-        const firstX = rect.left + 0.5 * step;
-        const firstY = rect.top + this.baselineOffsets[0] - this.depths[0];
+        const leftAnchor = Math.max(0, start - 1);
+        const rightAnchor = Math.min(lastIndex, end + 1);
 
-        context.moveTo(rect.left, rect.top + this.baselineOffsets[0]);
-        context.lineTo(firstX, firstY);
+        const bucketX = (index: number) => rect.left + (index + 0.5) * step;
+        const baselineY = (index: number) => rect.top + this.baselineOffsets[index];
+        const crestY = (index: number) => baselineY(index) - this.depths[index];
 
-        for (let index = 0; index < lastIndex; index++) {
-            const currentX = rect.left + (index + 0.5) * step;
-            const currentY = rect.top + this.baselineOffsets[index] - this.depths[index];
-            const nextX = rect.left + (index + 1.5) * step;
-            const nextY = rect.top + this.baselineOffsets[index + 1] - this.depths[index + 1];
+        const leftBaseX = start === 0 ? rect.left : bucketX(leftAnchor);
+        const leftBaseY = baselineY(leftAnchor);
+        const rightBaseX = end === lastIndex ? rect.right : bucketX(rightAnchor);
+        const rightBaseY = baselineY(rightAnchor);
+
+        const firstCrestX = bucketX(start);
+        const firstCrestY = crestY(start);
+
+        context.moveTo(leftBaseX, leftBaseY);
+        context.lineTo((leftBaseX + firstCrestX) / 2, (leftBaseY + firstCrestY) / 2);
+
+        for (let index = start; index < end; index++) {
+            const currentX = bucketX(index);
+            const currentY = crestY(index);
+            const nextX = bucketX(index + 1);
+            const nextY = crestY(index + 1);
             context.quadraticCurveTo(currentX, currentY, (currentX + nextX) / 2, (currentY + nextY) / 2);
         }
 
-        const lastX = rect.left + (lastIndex + 0.5) * step;
-        const lastY = rect.top + this.baselineOffsets[lastIndex] - this.depths[lastIndex];
-        context.lineTo(lastX, lastY);
-        context.lineTo(rect.right, rect.top + this.baselineOffsets[lastIndex]);
+        const lastCrestX = bucketX(end);
+        const lastCrestY = crestY(end);
+        context.quadraticCurveTo(
+            lastCrestX,
+            lastCrestY,
+            (lastCrestX + rightBaseX) / 2,
+            (lastCrestY + rightBaseY) / 2,
+        );
+        context.lineTo(rightBaseX, rightBaseY);
+
+        for (let index = end; index >= start; index--) {
+            context.lineTo(bucketX(index), baselineY(index));
+        }
+
+        context.closePath();
+    }
+
+    private traceRimCrest(
+        context: CanvasRenderingContext2D,
+        rect: DOMRect,
+        step: number,
+        { start, end }: BucketRange,
+    ) {
+        if (end <= start) return;
+
+        const bucketX = (index: number) => rect.left + (index + 0.5) * step;
+        const crestY = (index: number) => rect.top + this.baselineOffsets[index] - this.depths[index];
+
+        context.moveTo(bucketX(start), crestY(start));
+
+        for (let index = start; index < end; index++) {
+            const currentX = bucketX(index);
+            const currentY = crestY(index);
+            const nextX = bucketX(index + 1);
+            const nextY = crestY(index + 1);
+            context.quadraticCurveTo(currentX, currentY, (currentX + nextX) / 2, (currentY + nextY) / 2);
+        }
+
+        context.lineTo(bucketX(end), crestY(end));
     }
 
     draw(context: CanvasRenderingContext2D, rect: DOMRect, horizontalScale: number): void {
         if (!this.hasSnow) return;
 
-        const step = bucketWidth * horizontalScale;
-        const lastIndex = this.bucketCount - 1;
+        const fillRanges = this.collectRangesAboveDepth(MIN_FILL_DEPTH);
+        if (fillRanges.length === 0) return;
 
+        const step = bucketWidth * horizontalScale;
         const gradient = context.createLinearGradient(0, rect.top - this.maxDepth, 0, rect.top + 4);
         gradient.addColorStop(0, topColor);
         gradient.addColorStop(1, bottomColor);
 
         context.beginPath();
-        this.traceCrestPath(context, rect, step);
-
-        for (let index = lastIndex; index >= 0; index--) {
-            const x = rect.left + (index + 0.5) * step;
-            context.lineTo(x, rect.top + this.baselineOffsets[index]);
+        for (const range of fillRanges) {
+            this.traceMoundShape(context, rect, step, range);
         }
-
-        context.closePath();
         context.fillStyle = gradient;
         context.fill();
 
         if (rimHighlightWidth > 0) {
+            const rimRanges = this.collectRangesAboveDepth(MIN_RIM_DEPTH);
+            if (rimRanges.length === 0) return;
+
             context.save();
             context.shadowBlur = 0;
             context.beginPath();
-            this.traceCrestPath(context, rect, step);
+            for (const range of rimRanges) {
+                this.traceRimCrest(context, rect, step, range);
+            }
             context.strokeStyle = rimHighlightColor;
             context.lineWidth = rimHighlightWidth;
+            context.lineCap = 'round';
             context.stroke();
             context.restore();
         }
