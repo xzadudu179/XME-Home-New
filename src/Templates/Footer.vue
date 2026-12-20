@@ -27,7 +27,7 @@ const currentYear = new Date().getFullYear();
 
 <template>
     <footer data-snow-surface data-snow-depth="14"
-        class="site-footer font-orbitron font-light md:text-xl text-[3vw] bg-dark-900 flex text-center flex-col items-center border-t-2 py-[2vw] md:py-5 justify-between relative w-full bottom-0 border-dark-600"
+        class="site-footer font-orbitron font-normal md:text-xl text-[3vw] bg-dark-900 flex text-center flex-col items-center border-t-2 py-[2vw] md:py-5 justify-between relative w-full bottom-0 border-dark-600"
         :style="{ marginTop: props.marginTop }">
         <p class="w-full">
             © 2025 - {{ currentYear }}
