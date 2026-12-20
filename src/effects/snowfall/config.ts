@@ -14,9 +14,9 @@ export const SNOWFALL_CONFIG = {
     // 普通雪花绘制时的最大半径（像素）。
     maxFlakeRadius: 3.6,
     // 远处雪花的最小下落速度（像素/秒）。
-    minFallSpeed: 26,
+    minFallSpeed: 36,
     // 近处雪花的最大下落速度（像素/秒）。
-    maxFallSpeed: 82,
+    maxFallSpeed: 92,
     // 控制雪花左右摇摆的角频率，数值越大摆动越快。
     swaySpeed: 22,
     // 水平风速（像素/秒），为正时整体向右飘，为负时向左飘。
@@ -84,15 +84,15 @@ export const SNOWFALL_CONFIG = {
         edgeFadeWidth: 10,
         undulation: {
             // 长周期积雪起伏的振幅（像素）。
-            primaryAmplitude: 0.22,
+            primaryAmplitude: 0.16,
             // 长周期积雪起伏的波长（像素）。
             primaryWavelength: 120,
             // 中周期积雪起伏的振幅（像素）。
-            secondaryAmplitude: 0.12,
+            secondaryAmplitude: 0.1,
             // 中周期积雪起伏的波长（像素）。
             secondaryWavelength: 48,
             // 微小周期积雪起伏的振幅（像素）。
-            microAmplitude: 0.06,
+            microAmplitude: 0.04,
             // 微小周期积雪起伏的波长（像素）。
             microWavelength: 18,
         },
